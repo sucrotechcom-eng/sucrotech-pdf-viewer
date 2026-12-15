@@ -101,7 +101,7 @@ body.ui-hidden .toolbar{transform:translateY(105%);opacity:0;pointer-events:none
   <div class="brand">SUCRO<span>TECH</span>.COM</div>
   <span class="header-separator" aria-hidden="true">|</span>
   <div class="title" id="docTitle">Technical Presentation</div>
-  <a class="back-button" id="backToLibrary" href="javascript:history.back()">← Back to Library</a>
+  <a class="back-button" id="backToLibrary" href="#">← Back to Library</a>
 </header>
 
 <main class="stage" id="stage">
@@ -153,6 +153,17 @@ const exitFull=document.getElementById('exitFull');
 const zoomText=document.getElementById('zoom');
 const topbar=document.getElementById('topbar');
 const toolbar=document.getElementById('toolbar');
+const backToLibrary=document.getElementById('backToLibrary');
+
+/* Return to the Blogger library through the parent page. */
+backToLibrary.addEventListener('click',event=>{
+  event.preventDefault();
+  if(window.parent && window.parent!==window){
+    window.parent.postMessage({type:'SUCROTECH_PDF_CLOSE'},'*');
+  }else{
+    history.back();
+  }
+});
 
 /* VARIABLES */
 let pdf=null,current=1,zoomFactor=1,fitMode='height',task=null,renderId=0;
@@ -215,7 +226,11 @@ async function renderSlide(){
     if(id!==renderId)return;
     const base=page.getViewport({scale:1});
     const availableWidth=Math.max(240,stage.clientWidth-20);
-    const availableHeight=Math.max(200,stage.clientHeight-20);
+    /* Fit inside the actual slide viewport, excluding the PDF.js header and bottom controls.
+       The Blogger modal header has been removed, so the iframe now uses the full modal height. */
+    const stageStyle=getComputedStyle(stage);
+    const verticalPadding=(parseFloat(stageStyle.paddingTop)||0)+(parseFloat(stageStyle.paddingBottom)||0);
+    const availableHeight=Math.max(200,stage.clientHeight-verticalPadding-10);
     const fitWidthScale=availableWidth/base.width;
     const fitHeightScale=availableHeight/base.height;
     const fitScale=fitMode==='height'?fitHeightScale:fitWidthScale;
