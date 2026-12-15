@@ -25,6 +25,13 @@ body{overflow:hidden}
 }
 .brand{flex:0 0 auto;font-size:13px;font-weight:800;letter-spacing:1.2px;white-space:nowrap}
 .brand span{color:var(--orange)}
+.header-separator{
+  flex:0 0 auto;
+  color:rgba(255,255,255,.45);
+  font-size:16px;
+  font-weight:400;
+  line-height:1;
+}
 .title{flex:1 1 auto;min-width:0;color:#dce6f0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .back-button{
   flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
@@ -38,7 +45,8 @@ body{overflow:hidden}
 .stage{
   position:fixed;inset:0;z-index:1;overflow:auto;display:flex;align-items:flex-start;
   justify-content:center;padding:calc(var(--topbar-height) + 5px) 12px calc(var(--toolbar-height) + 5px);
-  background:#081522;overscroll-behavior:contain;-webkit-overflow-scrolling:touch
+  background:#081522;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y pinch-zoom
 }
 #canvas{display:block;flex:0 0 auto;max-width:100%;height:auto;background:#fff;box-shadow:0 8px 35px #0008}
 
@@ -76,6 +84,7 @@ body.ui-hidden .toolbar{transform:translateY(105%);opacity:0;pointer-events:none
   :root{--topbar-height:43px;--toolbar-height:42px}
   .topbar{gap:8px;padding:0 8px}
   .brand{font-size:10px;letter-spacing:.6px}
+  .header-separator{font-size:14px}
   .title{font-size:10px}
   .back-button{min-height:28px;padding:0 7px;font-size:10px}
   .stage{padding-left:0;padding-right:0;padding-top:calc(var(--topbar-height) + 4px);padding-bottom:calc(var(--toolbar-height) + 4px)}
@@ -90,6 +99,7 @@ body.ui-hidden .toolbar{transform:translateY(105%);opacity:0;pointer-events:none
 <body>
 <header class="topbar" id="topbar">
   <div class="brand">SUCRO<span>TECH</span>.COM</div>
+  <span class="header-separator" aria-hidden="true">|</span>
   <div class="title" id="docTitle">Technical Presentation</div>
   <a class="back-button" id="backToLibrary" href="javascript:history.back()">← Back to Library</a>
 </header>
@@ -242,6 +252,71 @@ function goToPage(number){
 prev.addEventListener('click',()=>goToPage(current-1));
 next.addEventListener('click',()=>goToPage(current+1));
 pageInput.addEventListener('change',()=>goToPage(pageInput.value));
+
+/* ======================================
+   TOUCH SWIPE NAVIGATION
+   Swipe left = next slide
+   Swipe right = previous slide
+   Keep vertical scrolling and zoomed-slide panning intact.
+====================================== */
+
+let touchStartX = 0;
+let touchStartY = 0;
+let touchStartTime = 0;
+let touchTracking = false;
+
+const SWIPE_MIN_DISTANCE = 55;
+const SWIPE_MAX_DURATION = 850;
+const SWIPE_DIRECTION_RATIO = 1.25;
+
+stage.addEventListener('touchstart', function(event) {
+  if (event.touches.length !== 1) {
+    touchTracking = false;
+    return;
+  }
+
+  const target = event.target;
+  if (target.closest('button, input, a, .toolbar, .topbar')) {
+    touchTracking = false;
+    return;
+  }
+
+  const touch = event.touches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+  touchStartTime = Date.now();
+  touchTracking = true;
+}, { passive: true });
+
+stage.addEventListener('touchend', function(event) {
+  if (!touchTracking || !event.changedTouches.length) return;
+  touchTracking = false;
+
+  const touch = event.changedTouches[0];
+  const deltaX = touch.clientX - touchStartX;
+  const deltaY = touch.clientY - touchStartY;
+  const duration = Date.now() - touchStartTime;
+
+  if (duration > SWIPE_MAX_DURATION) return;
+  if (Math.abs(deltaX) < SWIPE_MIN_DISTANCE) return;
+  if (Math.abs(deltaX) < Math.abs(deltaY) * SWIPE_DIRECTION_RATIO) return;
+
+  /* Do not change slides while the PDF is zoomed or horizontally pannable. */
+  if (zoomFactor > 1.05) return;
+  if (stage.scrollWidth > stage.clientWidth + 8) return;
+
+  if (deltaX < 0) {
+    goToPage(current + 1);
+  } else {
+    goToPage(current - 1);
+  }
+
+  showUI();
+}, { passive: true });
+
+stage.addEventListener('touchcancel', function() {
+  touchTracking = false;
+}, { passive: true });
 
 /* ZOOM */
 plus.addEventListener('click',()=>{
