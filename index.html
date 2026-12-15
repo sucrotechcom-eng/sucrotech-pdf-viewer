@@ -149,6 +149,7 @@ button,
 
 button {
   cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
 }
 
 button:hover:not(:disabled) {
@@ -275,7 +276,7 @@ button:disabled {
   <button id="minus" disabled>−</button>
 
   <span id="zoom" class="zoom-value">
-    Fit
+    Fit Width
   </span>
 
   <button id="plus" disabled>+</button>
@@ -284,8 +285,16 @@ button:disabled {
     Fit Width
   </button>
 
+  <button id="fitHeight" disabled>
+    Fit Height
+  </button>
+
   <button id="full">
     Fullscreen
+  </button>
+
+  <button id="exitFull" disabled>
+    Exit Fullscreen
   </button>
 
 </nav>
@@ -333,7 +342,12 @@ const next = document.getElementById('next');
 
 const minus = document.getElementById('minus');
 const plus = document.getElementById('plus');
+
 const fit = document.getElementById('fit');
+const fitHeight = document.getElementById('fitHeight');
+
+const full = document.getElementById('full');
+const exitFull = document.getElementById('exitFull');
 
 const zoomText = document.getElementById('zoom');
 
@@ -345,6 +359,8 @@ const zoomText = document.getElementById('zoom');
 let pdf = null;
 let current = 1;
 let zoomFactor = 1;
+let fitMode = 'width';
+
 let task = null;
 let renderId = 0;
 
@@ -380,14 +396,28 @@ function updateControls() {
   prev.disabled = current <= 1;
   next.disabled = current >= pdf.numPages;
 
-  [minus, plus, fit].forEach(function(button) {
+  [
+    minus,
+    plus,
+    fit,
+    fitHeight
+  ].forEach(function(button) {
     button.disabled = false;
   });
 
-  zoomText.textContent =
-    zoomFactor === 1
-      ? 'Fit'
-      : Math.round(zoomFactor * 100) + '%';
+  if (zoomFactor === 1) {
+
+    zoomText.textContent =
+      fitMode === 'height'
+        ? 'Fit Height'
+        : 'Fit Width';
+
+  } else {
+
+    zoomText.textContent =
+      Math.round(zoomFactor * 100) + '%';
+
+  }
 
 }
 
@@ -412,13 +442,26 @@ async function renderSlide() {
 
     const page = await pdf.getPage(current);
 
+    if (id !== renderId) return;
+
     const base = page.getViewport({ scale: 1 });
 
     const availableWidth =
       Math.max(240, stage.clientWidth - 20);
 
-    const fitScale =
+    const availableHeight =
+      Math.max(200, stage.clientHeight - 20);
+
+    const fitWidthScale =
       availableWidth / base.width;
+
+    const fitHeightScale =
+      availableHeight / base.height;
+
+    const fitScale =
+      fitMode === 'height'
+        ? fitHeightScale
+        : fitWidthScale;
 
     const scale = Math.min(
       4,
@@ -494,6 +537,7 @@ function goToPage(number) {
   );
 
   stage.scrollTop = 0;
+  stage.scrollLeft = 0;
 
   renderSlide();
 
@@ -538,11 +582,35 @@ minus.addEventListener('click', function() {
 
 });
 
+
+/* ======================================
+   FIT WIDTH
+====================================== */
+
 fit.addEventListener('click', function() {
 
+  fitMode = 'width';
   zoomFactor = 1;
 
   stage.scrollTop = 0;
+  stage.scrollLeft = 0;
+
+  renderSlide();
+
+});
+
+
+/* ======================================
+   FIT HEIGHT
+====================================== */
+
+fitHeight.addEventListener('click', function() {
+
+  fitMode = 'height';
+  zoomFactor = 1;
+
+  stage.scrollTop = 0;
+  stage.scrollLeft = 0;
 
   renderSlide();
 
@@ -553,24 +621,72 @@ fit.addEventListener('click', function() {
    FULLSCREEN
 ====================================== */
 
-document.getElementById('full')
-.addEventListener('click', async function() {
+full.addEventListener('click', async function() {
 
   try {
 
     if (!document.fullscreenElement) {
-
       await document.documentElement.requestFullscreen();
-
-    } else {
-
-      await document.exitFullscreen();
-
     }
 
-  } catch(error) {}
+  } catch(error) {
+
+    console.warn('Fullscreen unavailable:', error);
+
+  }
 
 });
+
+
+/* ======================================
+   EXIT FULLSCREEN
+====================================== */
+
+exitFull.addEventListener('click', async function() {
+
+  try {
+
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    }
+
+  } catch(error) {
+
+    console.warn('Could not exit fullscreen:', error);
+
+  }
+
+});
+
+
+/* ======================================
+   UPDATE FULLSCREEN BUTTONS
+====================================== */
+
+function updateFullscreenButtons() {
+
+  const isFullscreen =
+    !!document.fullscreenElement;
+
+  full.disabled = isFullscreen;
+  exitFull.disabled = !isFullscreen;
+
+}
+
+document.addEventListener(
+  'fullscreenchange',
+  function() {
+
+    updateFullscreenButtons();
+
+    setTimeout(function() {
+      renderSlide();
+    }, 100);
+
+  }
+);
+
+updateFullscreenButtons();
 
 
 /* ======================================
