@@ -761,7 +761,14 @@ try {
     url: file
   }).promise;
 
-  goToPage(1);
+  // Set default viewing mode
+  fitMode = 'height';
+  zoomFactor = 1;
+
+  // Wait until viewer dimensions are available
+  requestAnimationFrame(function() {
+    goToPage(1);
+  });
 
 } catch(error) {
 
