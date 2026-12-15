@@ -4,782 +4,306 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#102b50">
-
 <title>SucroTech.Com | Slide Viewer</title>
-
 <style>
 :root {
-  --navy: #102b50;
-  --navy2: #173d68;
-  --orange: #f28c28;
-  --text: #edf3fa;
-  --muted: #b9c7d6;
+  --navy:#102b50; --navy2:#173d68; --orange:#f28c28;
+  --text:#edf3fa; --muted:#b9c7d6;
+  --topbar-height:48px; --toolbar-height:46px;
 }
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;min-height:100%;background:#081522;color:var(--text);font-family:Arial,Helvetica,sans-serif}
+body{overflow:hidden}
 
-* {
-  box-sizing: border-box;
+/* TOP BAR: brand + document title + back button in one row */
+.topbar{
+  position:fixed;z-index:20;top:0;left:0;right:0;height:var(--topbar-height);
+  display:flex;align-items:center;gap:14px;padding:0 14px;
+  background:rgba(16,43,80,.97);border-bottom:1px solid #ffffff20;
+  box-shadow:0 3px 14px #0003;transform:translateY(0);opacity:1;
+  transition:transform .28s ease,opacity .28s ease
 }
-
-html, body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  background: #081522;
-  color: var(--text);
-  font-family: Arial, Helvetica, sans-serif;
+.brand{flex:0 0 auto;font-size:13px;font-weight:800;letter-spacing:1.2px;white-space:nowrap}
+.brand span{color:var(--orange)}
+.title{flex:1 1 auto;min-width:0;color:#dce6f0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back-button{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  min-height:31px;padding:0 11px;border:1px solid #ffffff45;border-radius:5px;
+  background:transparent;color:#fff;text-decoration:none;font-size:11px;
+  font-weight:700;white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s
 }
+.back-button:hover{background:var(--orange);border-color:var(--orange)}
 
-body {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+/* PDF AREA */
+.stage{
+  position:fixed;inset:0;z-index:1;overflow:auto;display:flex;align-items:flex-start;
+  justify-content:center;padding:calc(var(--topbar-height) + 5px) 12px calc(var(--toolbar-height) + 5px);
+  background:#081522;overscroll-behavior:contain;-webkit-overflow-scrolling:touch
 }
-
-/* HEADER */
-
-.topbar {
-  height: 54px;
-  flex: 0 0 54px;
-  background: var(--navy);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 18px;
-  gap: 12px;
-  border-bottom: 1px solid #ffffff20;
-}
-
-.brand {
-  font-weight: 800;
-  letter-spacing: 1.4px;
-  white-space: nowrap;
-}
-
-.brand span {
-  color: var(--orange);
-}
-
-.title {
-  font-size: 13px;
-  color: #dce6f0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* SLIDE AREA */
-
-.stage {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 14px;
-  background: #081522;
-}
-
-#canvas {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  background: white;
-  box-shadow: 0 8px 35px #0008;
-}
+#canvas{display:block;flex:0 0 auto;max-width:100%;height:auto;background:#fff;box-shadow:0 8px 35px #0008}
 
 /* LOADING */
+.message{margin:auto;text-align:center;padding:24px;max-width:700px;color:var(--muted);line-height:1.6}
+.message strong{display:block;color:#fff;font-size:18px;margin-bottom:8px}
+.spinner{width:24px;height:24px;margin:0 auto 14px;border:3px solid #ffffff30;border-top-color:var(--orange);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 
-.message {
-  margin: auto;
-  text-align: center;
-  padding: 24px;
-  max-width: 700px;
-  color: var(--muted);
-  line-height: 1.6;
+/* SLIM BOTTOM CONTROLS */
+.toolbar{
+  position:fixed;z-index:20;left:0;right:0;bottom:0;min-height:var(--toolbar-height);
+  display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px;
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;background:rgba(16,43,80,.97);
+  border-top:1px solid #ffffff20;box-shadow:0 -3px 14px #0003;
+  scrollbar-width:none;-ms-overflow-style:none;transform:translateY(0);opacity:1;
+  transition:transform .28s ease,opacity .28s ease
 }
-
-.message strong {
-  display: block;
-  color: white;
-  font-size: 18px;
-  margin-bottom: 8px;
+.toolbar::-webkit-scrollbar{display:none}
+button,.page-number{
+  flex:0 0 auto;height:30px;border:1px solid #ffffff35;border-radius:5px;
+  background:var(--navy2);color:#fff;padding:0 9px;font-size:11px;font-weight:700
 }
+button{cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s}
+button:hover:not(:disabled){background:var(--orange);border-color:var(--orange)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.page-number{width:48px;text-align:center;background:#0a2038;padding:0 4px}
+.page-total,.zoom-value{flex:0 0 auto;font-size:11px;color:#dbe5ef;min-width:34px;text-align:center;white-space:nowrap}
 
-.spinner {
-  width: 24px;
-  height: 24px;
-  margin: 0 auto 14px;
-  border: 3px solid #ffffff30;
-  border-top-color: var(--orange);
-  border-radius: 50%;
-  animation: spin .8s linear infinite;
+/* AUTO HIDE AFTER IDLE */
+body.ui-hidden .topbar{transform:translateY(-105%);opacity:0;pointer-events:none}
+body.ui-hidden .toolbar{transform:translateY(105%);opacity:0;pointer-events:none}
+
+@media(max-width:600px){
+  :root{--topbar-height:43px;--toolbar-height:42px}
+  .topbar{gap:8px;padding:0 8px}
+  .brand{font-size:10px;letter-spacing:.6px}
+  .title{font-size:10px}
+  .back-button{min-height:28px;padding:0 7px;font-size:10px}
+  .stage{padding-left:0;padding-right:0;padding-top:calc(var(--topbar-height) + 4px);padding-bottom:calc(var(--toolbar-height) + 4px)}
+  .toolbar{justify-content:flex-start;gap:4px;padding:5px 6px}
+  button,.page-number{height:28px;padding:0 7px;font-size:10px}
+  .page-number{width:39px}
+  .page-total,.zoom-value{min-width:28px;font-size:10px}
 }
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* TOOLBAR */
-
-.toolbar {
-  min-height: 62px;
-  flex: 0 0 auto;
-  background: var(--navy);
-  border-top: 1px solid #ffffff20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 12px;
-  flex-wrap: wrap;
-}
-
-button,
-.page-number {
-  height: 36px;
-  border: 1px solid #ffffff35;
-  border-radius: 6px;
-  background: var(--navy2);
-  color: white;
-  padding: 0 12px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-button {
-  cursor: pointer;
-  transition: background .2s ease, border-color .2s ease;
-}
-
-button:hover:not(:disabled) {
-  background: var(--orange);
-  border-color: var(--orange);
-}
-
-button:disabled {
-  opacity: .4;
-  cursor: not-allowed;
-}
-
-.page-number {
-  width: 58px;
-  text-align: center;
-  background: #0a2038;
-}
-
-.page-total,
-.zoom-value {
-  font-size: 12px;
-  color: #dbe5ef;
-  min-width: 44px;
-  text-align: center;
-}
-
-/* MOBILE */
-
-@media(max-width:600px) {
-
-  .topbar {
-    height: 48px;
-    flex-basis: 48px;
-    padding: 0 11px;
-  }
-
-  .brand {
-    font-size: 13px;
-  }
-
-  .title {
-    font-size: 11px;
-  }
-
-  .stage {
-    padding: 6px 0;
-  }
-
-  .toolbar {
-    gap: 5px;
-    padding: 7px 4px;
-    min-height: 58px;
-  }
-
-  button,
-  .page-number {
-    height: 33px;
-    padding: 0 8px;
-    font-size: 12px;
-  }
-
-  .page-number {
-    width: 48px;
-  }
-
-  .page-total,
-  .zoom-value {
-    min-width: 34px;
-  }
-}
+@media(prefers-reduced-motion:reduce){.topbar,.toolbar,button,.back-button{transition:none!important}}
 </style>
 </head>
-
 <body>
-
-<header class="topbar">
-
-  <div class="brand">
-    SUCRO<span>TECH</span>.COM
-  </div>
-
-  <div class="title" id="docTitle">
-    Technical Presentation
-  </div>
-
+<header class="topbar" id="topbar">
+  <div class="brand">SUCRO<span>TECH</span>.COM</div>
+  <div class="title" id="docTitle">Technical Presentation</div>
+  <a class="back-button" id="backToLibrary" href="javascript:history.back()">← Back to Library</a>
 </header>
 
-
 <main class="stage" id="stage">
-
   <div class="message" id="message">
-    <div class="spinner"></div>
-    <strong>Loading presentation...</strong>
-    Please wait.
+    <div class="spinner"></div><strong>Loading presentation...</strong>Please wait.
   </div>
-
   <canvas id="canvas" hidden></canvas>
-
 </main>
 
-
-<nav class="toolbar">
-
-  <button id="prev" disabled>
-    ← Previous
-  </button>
-
-  <input
-    id="page"
-    class="page-number"
-    type="number"
-    min="1"
-    value="1"
-    aria-label="Slide number">
-
-  <span id="total" class="page-total">
-    / —
-  </span>
-
-  <button id="next" disabled>
-    Next →
-  </button>
-
-  <button id="minus" disabled>−</button>
-
-  <span id="zoom" class="zoom-value">
-    Fit Width
-  </span>
-
-  <button id="plus" disabled>+</button>
-
-  <button id="fit" disabled>
-    Fit Width
-  </button>
-
-  <button id="fitHeight" disabled>
-    Fit Height
-  </button>
-
-  <button id="full">
-    Fullscreen
-  </button>
-
-  <button id="exitFull" disabled>
-    Exit Fullscreen
-  </button>
-
+<nav class="toolbar" id="toolbar" aria-label="PDF controls">
+  <button id="prev" disabled>← Previous</button>
+  <input id="page" class="page-number" type="number" min="1" value="1" aria-label="Slide number">
+  <span id="total" class="page-total">/ —</span>
+  <button id="next" disabled>Next →</button>
+  <button id="minus" disabled aria-label="Zoom out">−</button>
+  <span id="zoom" class="zoom-value">Fit Height</span>
+  <button id="plus" disabled aria-label="Zoom in">+</button>
+  <button id="fit" disabled>Fit Width</button>
+  <button id="fitHeight" disabled>Fit Height</button>
+  <button id="full">Fullscreen</button>
+  <button id="exitFull" disabled>Exit Fullscreen</button>
 </nav>
 
-
 <script type="module">
+import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.394/build/pdf.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.394/build/pdf.worker.mjs';
 
-import * as pdfjsLib from
-'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.394/build/pdf.mjs';
+/* PDF CONFIGURATION */
+const params=new URLSearchParams(location.search);
+const file=params.get('file')||'20260421_Sucrose_Inversion_Control.pdf';
+const title=params.get('title')||'Sucrose Inversion Control';
+document.getElementById('docTitle').textContent=title;
 
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.394/build/pdf.worker.mjs';
+/* ELEMENTS */
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d',{alpha:false});
+const stage=document.getElementById('stage');
+const message=document.getElementById('message');
+const pageInput=document.getElementById('page');
+const total=document.getElementById('total');
+const prev=document.getElementById('prev');
+const next=document.getElementById('next');
+const minus=document.getElementById('minus');
+const plus=document.getElementById('plus');
+const fit=document.getElementById('fit');
+const fitHeight=document.getElementById('fitHeight');
+const full=document.getElementById('full');
+const exitFull=document.getElementById('exitFull');
+const zoomText=document.getElementById('zoom');
+const topbar=document.getElementById('topbar');
+const toolbar=document.getElementById('toolbar');
 
+/* VARIABLES */
+let pdf=null,current=1,zoomFactor=1,fitMode='height',task=null,renderId=0;
 
-/* ======================================
-   PDF CONFIGURATION
-====================================== */
+/* AUTO-HIDE: reveal on pointer, touch, wheel or keyboard activity */
+const AUTO_HIDE_DELAY=2800;
+let hideTimer=null;
+let pointerInsideToolbar=false;
 
-const params = new URLSearchParams(location.search);
+function showUI(){
+  document.body.classList.remove('ui-hidden');
+  clearTimeout(hideTimer);
+  if(pointerInsideToolbar)return;
+  hideTimer=setTimeout(()=>{
+    if(!pointerInsideToolbar)document.body.classList.add('ui-hidden');
+  },AUTO_HIDE_DELAY);
+}
+function scheduleHide(){
+  clearTimeout(hideTimer);
+  hideTimer=setTimeout(()=>{
+    if(!pointerInsideToolbar)document.body.classList.add('ui-hidden');
+  },AUTO_HIDE_DELAY);
+}
+['pointermove','pointerdown','touchstart','keydown','wheel'].forEach(type=>{
+  document.addEventListener(type,showUI,{passive:type!=='keydown'});
+});
+toolbar.addEventListener('pointerenter',()=>{pointerInsideToolbar=true;showUI();});
+toolbar.addEventListener('pointerleave',()=>{pointerInsideToolbar=false;scheduleHide();});
+topbar.addEventListener('pointerenter',showUI);
+topbar.addEventListener('pointerleave',scheduleHide);
+scheduleHide();
 
-const file = params.get('file') ||
-'20260421_Sucrose_Inversion_Control.pdf';
-
-const title = params.get('title') ||
-'Sucrose Inversion Control';
-
-document.getElementById('docTitle').textContent = title;
-
-
-/* ======================================
-   ELEMENTS
-====================================== */
-
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d', { alpha: false });
-
-const stage = document.getElementById('stage');
-const message = document.getElementById('message');
-
-const pageInput = document.getElementById('page');
-const total = document.getElementById('total');
-
-const prev = document.getElementById('prev');
-const next = document.getElementById('next');
-
-const minus = document.getElementById('minus');
-const plus = document.getElementById('plus');
-
-const fit = document.getElementById('fit');
-const fitHeight = document.getElementById('fitHeight');
-
-const full = document.getElementById('full');
-const exitFull = document.getElementById('exitFull');
-
-const zoomText = document.getElementById('zoom');
-
-
-/* ======================================
-   VARIABLES
-====================================== */
-
-let pdf = null;
-let current = 1;
-let zoomFactor = 1;
-let fitMode = 'height';
-
-let task = null;
-let renderId = 0;
-
-
-/* ======================================
-   ERROR MESSAGE
-====================================== */
-
-function showError(text) {
-
-  message.hidden = false;
-
-  message.innerHTML =
-    '<strong>Could not load presentation</strong>' +
-    text;
-
-  canvas.hidden = true;
-
+/* ERROR MESSAGE */
+function showError(text){
+  message.hidden=false;
+  message.innerHTML='<strong>Could not load presentation</strong>'+text;
+  canvas.hidden=true;
 }
 
-
-/* ======================================
-   UPDATE CONTROLS
-====================================== */
-
-function updateControls() {
-
-  pageInput.value = current;
-  pageInput.max = pdf.numPages;
-
-  total.textContent = '/ ' + pdf.numPages;
-
-  prev.disabled = current <= 1;
-  next.disabled = current >= pdf.numPages;
-
-  [
-    minus,
-    plus,
-    fit,
-    fitHeight
-  ].forEach(function(button) {
-    button.disabled = false;
-  });
-
-  if (zoomFactor === 1) {
-
-    zoomText.textContent =
-      fitMode === 'height'
-        ? 'Fit Height'
-        : 'Fit Width';
-
-  } else {
-
-    zoomText.textContent =
-      Math.round(zoomFactor * 100) + '%';
-
-  }
-
+/* UPDATE CONTROLS */
+function updateControls(){
+  pageInput.value=current;
+  pageInput.max=pdf.numPages;
+  total.textContent='/ '+pdf.numPages;
+  prev.disabled=current<=1;
+  next.disabled=current>=pdf.numPages;
+  [minus,plus,fit,fitHeight].forEach(button=>button.disabled=false);
+  zoomText.textContent=zoomFactor===1
+    ?(fitMode==='height'?'Fit Height':'Fit Width')
+    :Math.round(zoomFactor*100)+'%';
 }
 
-
-/* ======================================
-   RENDER SINGLE SLIDE
-====================================== */
-
-async function renderSlide() {
-
-  if (!pdf) return;
-
-  const id = ++renderId;
-
-  if (task) {
-    try {
-      task.cancel();
-    } catch(e) {}
-  }
-
-  try {
-
-    const page = await pdf.getPage(current);
-
-    if (id !== renderId) return;
-
-    const base = page.getViewport({ scale: 1 });
-
-    const availableWidth =
-      Math.max(240, stage.clientWidth - 20);
-
-    const availableHeight =
-      Math.max(200, stage.clientHeight - 20);
-
-    const fitWidthScale =
-      availableWidth / base.width;
-
-    const fitHeightScale =
-      availableHeight / base.height;
-
-    const fitScale =
-      fitMode === 'height'
-        ? fitHeightScale
-        : fitWidthScale;
-
-    const scale = Math.min(
-      4,
-      Math.max(.25, fitScale * zoomFactor)
-    );
-
-    const viewport =
-      page.getViewport({ scale: scale });
-
-    const dpr = Math.min(
-      window.devicePixelRatio || 1,
-      2
-    );
-
-    canvas.width =
-      Math.floor(viewport.width * dpr);
-
-    canvas.height =
-      Math.floor(viewport.height * dpr);
-
-    canvas.style.width =
-      Math.floor(viewport.width) + 'px';
-
-    canvas.style.height =
-      Math.floor(viewport.height) + 'px';
-
-    task = page.render({
-
-      canvasContext: ctx,
-
-      viewport: viewport,
-
-      transform: dpr === 1
-        ? null
-        : [dpr, 0, 0, dpr, 0, 0]
-
+/* RENDER SLIDE */
+async function renderSlide(){
+  if(!pdf)return;
+  const id=++renderId;
+  if(task){try{task.cancel();}catch(e){}}
+  try{
+    const page=await pdf.getPage(current);
+    if(id!==renderId)return;
+    const base=page.getViewport({scale:1});
+    const availableWidth=Math.max(240,stage.clientWidth-20);
+    const availableHeight=Math.max(200,stage.clientHeight-20);
+    const fitWidthScale=availableWidth/base.width;
+    const fitHeightScale=availableHeight/base.height;
+    const fitScale=fitMode==='height'?fitHeightScale:fitWidthScale;
+    const scale=Math.min(4,Math.max(.25,fitScale*zoomFactor));
+    const viewport=page.getViewport({scale});
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.floor(viewport.width*dpr);
+    canvas.height=Math.floor(viewport.height*dpr);
+    canvas.style.width=Math.floor(viewport.width)+'px';
+    canvas.style.height=Math.floor(viewport.height)+'px';
+    task=page.render({
+      canvasContext:ctx,viewport,
+      transform:dpr===1?null:[dpr,0,0,dpr,0,0]
     });
-
     await task.promise;
-
-    if (id !== renderId) return;
-
-    message.hidden = true;
-    canvas.hidden = false;
-
+    if(id!==renderId)return;
+    message.hidden=true;
+    canvas.hidden=false;
     updateControls();
-
-  } catch(error) {
-
-    if (error.name !== 'RenderingCancelledException') {
-      showError(error.message || 'Rendering error.');
-    }
-
+  }catch(error){
+    if(error.name!=='RenderingCancelledException')showError(error.message||'Rendering error.');
   }
-
 }
 
-
-/* ======================================
-   NAVIGATION
-====================================== */
-
-function goToPage(number) {
-
-  if (!pdf) return;
-
-  current = Math.max(
-    1,
-    Math.min(
-      pdf.numPages,
-      Math.floor(Number(number) || 1)
-    )
-  );
-
-  stage.scrollTop = 0;
-  stage.scrollLeft = 0;
-
+/* NAVIGATION */
+function goToPage(number){
+  if(!pdf)return;
+  current=Math.max(1,Math.min(pdf.numPages,Math.floor(Number(number)||1)));
+  stage.scrollTop=0;
+  stage.scrollLeft=0;
   renderSlide();
-
+  showUI();
 }
+prev.addEventListener('click',()=>goToPage(current-1));
+next.addEventListener('click',()=>goToPage(current+1));
+pageInput.addEventListener('change',()=>goToPage(pageInput.value));
 
-prev.addEventListener('click', function() {
-  goToPage(current - 1);
+/* ZOOM */
+plus.addEventListener('click',()=>{
+  zoomFactor=Math.min(3,+(zoomFactor+.2).toFixed(2));
+  renderSlide();showUI();
+});
+minus.addEventListener('click',()=>{
+  zoomFactor=Math.max(.5,+(zoomFactor-.2).toFixed(2));
+  renderSlide();showUI();
 });
 
-next.addEventListener('click', function() {
-  goToPage(current + 1);
+/* FIT WIDTH / HEIGHT */
+fit.addEventListener('click',()=>{
+  fitMode='width';zoomFactor=1;stage.scrollTop=0;stage.scrollLeft=0;renderSlide();showUI();
+});
+fitHeight.addEventListener('click',()=>{
+  fitMode='height';zoomFactor=1;stage.scrollTop=0;stage.scrollLeft=0;renderSlide();showUI();
 });
 
-pageInput.addEventListener('change', function() {
-  goToPage(pageInput.value);
+/* FULLSCREEN */
+full.addEventListener('click',async()=>{
+  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();}
+  catch(error){console.warn('Fullscreen unavailable:',error);}
 });
-
-
-/* ======================================
-   ZOOM
-====================================== */
-
-plus.addEventListener('click', function() {
-
-  zoomFactor = Math.min(
-    3,
-    +(zoomFactor + .2).toFixed(2)
-  );
-
-  renderSlide();
-
+exitFull.addEventListener('click',async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();}
+  catch(error){console.warn('Could not exit fullscreen:',error);}
 });
-
-minus.addEventListener('click', function() {
-
-  zoomFactor = Math.max(
-    .5,
-    +(zoomFactor - .2).toFixed(2)
-  );
-
-  renderSlide();
-
-});
-
-
-/* ======================================
-   FIT WIDTH
-====================================== */
-
-fit.addEventListener('click', function() {
-
-  fitMode = 'width';
-  zoomFactor = 1;
-
-  stage.scrollTop = 0;
-  stage.scrollLeft = 0;
-
-  renderSlide();
-
-});
-
-
-/* ======================================
-   FIT HEIGHT
-====================================== */
-
-fitHeight.addEventListener('click', function() {
-
-  fitMode = 'height';
-  zoomFactor = 1;
-
-  stage.scrollTop = 0;
-  stage.scrollLeft = 0;
-
-  renderSlide();
-
-});
-
-
-/* ======================================
-   FULLSCREEN
-====================================== */
-
-full.addEventListener('click', async function() {
-
-  try {
-
-    if (!document.fullscreenElement) {
-      await document.documentElement.requestFullscreen();
-    }
-
-  } catch(error) {
-
-    console.warn('Fullscreen unavailable:', error);
-
-  }
-
-});
-
-
-/* ======================================
-   EXIT FULLSCREEN
-====================================== */
-
-exitFull.addEventListener('click', async function() {
-
-  try {
-
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    }
-
-  } catch(error) {
-
-    console.warn('Could not exit fullscreen:', error);
-
-  }
-
-});
-
-
-/* ======================================
-   UPDATE FULLSCREEN BUTTONS
-====================================== */
-
-function updateFullscreenButtons() {
-
-  const isFullscreen =
-    !!document.fullscreenElement;
-
-  full.disabled = isFullscreen;
-  exitFull.disabled = !isFullscreen;
-
+function updateFullscreenButtons(){
+  const isFullscreen=!!document.fullscreenElement;
+  full.disabled=isFullscreen;
+  exitFull.disabled=!isFullscreen;
 }
-
-document.addEventListener(
-  'fullscreenchange',
-  function() {
-
-    updateFullscreenButtons();
-
-    setTimeout(function() {
-      renderSlide();
-    }, 100);
-
-  }
-);
-
+document.addEventListener('fullscreenchange',()=>{
+  updateFullscreenButtons();showUI();setTimeout(renderSlide,100);
+});
 updateFullscreenButtons();
 
-
-/* ======================================
-   KEYBOARD NAVIGATION
-====================================== */
-
-document.addEventListener('keydown', function(event) {
-
-  if (
-    ['INPUT', 'TEXTAREA'].includes(
-      document.activeElement.tagName
-    )
-  ) return;
-
-  if (
-    event.key === 'ArrowRight' ||
-    event.key === 'PageDown'
-  ) {
-
-    event.preventDefault();
-
-    goToPage(current + 1);
-
-  }
-
-  if (
-    event.key === 'ArrowLeft' ||
-    event.key === 'PageUp'
-  ) {
-
-    event.preventDefault();
-
-    goToPage(current - 1);
-
-  }
-
-  if (event.key === 'Home') {
-    goToPage(1);
-  }
-
-  if (event.key === 'End' && pdf) {
-    goToPage(pdf.numPages);
-  }
-
+/* KEYBOARD NAVIGATION */
+document.addEventListener('keydown',event=>{
+  if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  if(event.key==='ArrowRight'||event.key==='PageDown'){event.preventDefault();goToPage(current+1);}
+  if(event.key==='ArrowLeft'||event.key==='PageUp'){event.preventDefault();goToPage(current-1);}
+  if(event.key==='Home')goToPage(1);
+  if(event.key==='End'&&pdf)goToPage(pdf.numPages);
 });
 
-
-/* ======================================
-   RESPONSIVE RENDER
-====================================== */
-
+/* RESPONSIVE RENDER */
 let resizeTimer;
-
-window.addEventListener('resize', function() {
-
+window.addEventListener('resize',()=>{
   clearTimeout(resizeTimer);
-
-  resizeTimer = setTimeout(function() {
-    renderSlide();
-  }, 150);
-
+  resizeTimer=setTimeout(renderSlide,150);
 });
 
-
-/* ======================================
-   LOAD PDF
-====================================== */
-
-try {
-
-  pdf = await pdfjsLib.getDocument({
-    url: file
-  }).promise;
-
-  // Set default viewing mode
-  fitMode = 'height';
-  zoomFactor = 1;
-
-  // Wait until viewer dimensions are available
-  requestAnimationFrame(function() {
-    goToPage(1);
-  });
-
-} catch(error) {
-
-  showError(
-    'The PDF could not be fetched. Check the file path and GitHub Pages deployment. ' +
-    (error.message || '')
-  );
-
+/* LOAD PDF */
+try{
+  pdf=await pdfjsLib.getDocument({url:file}).promise;
+  fitMode='height';zoomFactor=1;
+  requestAnimationFrame(()=>goToPage(1));
+}catch(error){
+  showError('The PDF could not be fetched. Check the file path and GitHub Pages deployment. '+(error.message||''));
 }
-
 </script>
-
 </body>
 </html>
