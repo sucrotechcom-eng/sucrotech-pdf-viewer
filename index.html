@@ -1,51 +1,662 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SucroTech PDF Viewer</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102b50">
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #102b50;
-      color: white;
-      font-family: Arial, sans-serif;
-      text-align: center;
-    }
+<title>SucroTech | Slide Viewer</title>
 
-    .container {
-      padding: 30px;
-    }
+<style>
+:root {
+  --navy: #102b50;
+  --navy2: #173d68;
+  --orange: #f28c28;
+  --text: #edf3fa;
+  --muted: #b9c7d6;
+}
 
-    h1 {
-      font-size: 32px;
-      margin-bottom: 12px;
-    }
+* {
+  box-sizing: border-box;
+}
 
-    p {
-      color: #cbd5e1;
-      font-size: 15px;
-    }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: #081522;
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
 
-    .accent {
-      color: #f28c28;
-    }
-  </style>
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* HEADER */
+
+.topbar {
+  height: 54px;
+  flex: 0 0 54px;
+  background: var(--navy);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  gap: 12px;
+  border-bottom: 1px solid #ffffff20;
+}
+
+.brand {
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  white-space: nowrap;
+}
+
+.brand span {
+  color: var(--orange);
+}
+
+.title {
+  font-size: 13px;
+  color: #dce6f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* SLIDE AREA */
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 14px;
+  background: #081522;
+}
+
+#canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: white;
+  box-shadow: 0 8px 35px #0008;
+}
+
+/* LOADING */
+
+.message {
+  margin: auto;
+  text-align: center;
+  padding: 24px;
+  max-width: 700px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.message strong {
+  display: block;
+  color: white;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 14px;
+  border: 3px solid #ffffff30;
+  border-top-color: var(--orange);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* TOOLBAR */
+
+.toolbar {
+  min-height: 62px;
+  flex: 0 0 auto;
+  background: var(--navy);
+  border-top: 1px solid #ffffff20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  flex-wrap: wrap;
+}
+
+button,
+.page-number {
+  height: 36px;
+  border: 1px solid #ffffff35;
+  border-radius: 6px;
+  background: var(--navy2);
+  color: white;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--orange);
+  border-color: var(--orange);
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.page-number {
+  width: 58px;
+  text-align: center;
+  background: #0a2038;
+}
+
+.page-total,
+.zoom-value {
+  font-size: 12px;
+  color: #dbe5ef;
+  min-width: 44px;
+  text-align: center;
+}
+
+/* MOBILE */
+
+@media(max-width:600px) {
+
+  .topbar {
+    height: 48px;
+    flex-basis: 48px;
+    padding: 0 11px;
+  }
+
+  .brand {
+    font-size: 13px;
+  }
+
+  .title {
+    font-size: 11px;
+  }
+
+  .stage {
+    padding: 6px 0;
+  }
+
+  .toolbar {
+    gap: 5px;
+    padding: 7px 4px;
+    min-height: 58px;
+  }
+
+  button,
+  .page-number {
+    height: 33px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .page-number {
+    width: 48px;
+  }
+
+  .page-total,
+  .zoom-value {
+    min-width: 34px;
+  }
+}
+</style>
 </head>
+
 <body>
-  <div class="container">
-    <h1>SUCRO<span class="accent">TECH</span></h1>
-    <h2>PDF Presentation Viewer</h2>
-    <p>Technical Knowledge Center</p>
-    <p>Viewer hosting is ready.</p>
+
+<header class="topbar">
+
+  <div class="brand">
+    SUCRO<span>TECH</span>
   </div>
+
+  <div class="title" id="docTitle">
+    Technical Presentation
+  </div>
+
+</header>
+
+
+<main class="stage" id="stage">
+
+  <div class="message" id="message">
+    <div class="spinner"></div>
+    <strong>Loading presentation...</strong>
+    Please wait.
+  </div>
+
+  <canvas id="canvas" hidden></canvas>
+
+</main>
+
+
+<nav class="toolbar">
+
+  <button id="prev" disabled>
+    ← Previous
+  </button>
+
+  <input
+    id="page"
+    class="page-number"
+    type="number"
+    min="1"
+    value="1"
+    aria-label="Slide number">
+
+  <span id="total" class="page-total">
+    / —
+  </span>
+
+  <button id="next" disabled>
+    Next →
+  </button>
+
+  <button id="minus" disabled>−</button>
+
+  <span id="zoom" class="zoom-value">
+    Fit
+  </span>
+
+  <button id="plus" disabled>+</button>
+
+  <button id="fit" disabled>
+    Fit Width
+  </button>
+
+  <button id="full">
+    Fullscreen
+  </button>
+
+</nav>
+
+
+<script type="module">
+
+import * as pdfjsLib from
+'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.394/build/pdf.mjs';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.394/build/pdf.worker.mjs';
+
+
+/* ======================================
+   PDF CONFIGURATION
+====================================== */
+
+const params = new URLSearchParams(location.search);
+
+const file = params.get('file') ||
+'20260421_Sucrose_Inversion_Control.pdf';
+
+const title = params.get('title') ||
+'Sucrose Inversion Control';
+
+document.getElementById('docTitle').textContent = title;
+
+
+/* ======================================
+   ELEMENTS
+====================================== */
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+
+const stage = document.getElementById('stage');
+const message = document.getElementById('message');
+
+const pageInput = document.getElementById('page');
+const total = document.getElementById('total');
+
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+
+const minus = document.getElementById('minus');
+const plus = document.getElementById('plus');
+const fit = document.getElementById('fit');
+
+const zoomText = document.getElementById('zoom');
+
+
+/* ======================================
+   VARIABLES
+====================================== */
+
+let pdf = null;
+let current = 1;
+let zoomFactor = 1;
+let task = null;
+let renderId = 0;
+
+
+/* ======================================
+   ERROR MESSAGE
+====================================== */
+
+function showError(text) {
+
+  message.hidden = false;
+
+  message.innerHTML =
+    '<strong>Could not load presentation</strong>' +
+    text;
+
+  canvas.hidden = true;
+
+}
+
+
+/* ======================================
+   UPDATE CONTROLS
+====================================== */
+
+function updateControls() {
+
+  pageInput.value = current;
+  pageInput.max = pdf.numPages;
+
+  total.textContent = '/ ' + pdf.numPages;
+
+  prev.disabled = current <= 1;
+  next.disabled = current >= pdf.numPages;
+
+  [minus, plus, fit].forEach(function(button) {
+    button.disabled = false;
+  });
+
+  zoomText.textContent =
+    zoomFactor === 1
+      ? 'Fit'
+      : Math.round(zoomFactor * 100) + '%';
+
+}
+
+
+/* ======================================
+   RENDER SINGLE SLIDE
+====================================== */
+
+async function renderSlide() {
+
+  if (!pdf) return;
+
+  const id = ++renderId;
+
+  if (task) {
+    try {
+      task.cancel();
+    } catch(e) {}
+  }
+
+  try {
+
+    const page = await pdf.getPage(current);
+
+    const base = page.getViewport({ scale: 1 });
+
+    const availableWidth =
+      Math.max(240, stage.clientWidth - 20);
+
+    const fitScale =
+      availableWidth / base.width;
+
+    const scale = Math.min(
+      4,
+      Math.max(.25, fitScale * zoomFactor)
+    );
+
+    const viewport =
+      page.getViewport({ scale: scale });
+
+    const dpr = Math.min(
+      window.devicePixelRatio || 1,
+      2
+    );
+
+    canvas.width =
+      Math.floor(viewport.width * dpr);
+
+    canvas.height =
+      Math.floor(viewport.height * dpr);
+
+    canvas.style.width =
+      Math.floor(viewport.width) + 'px';
+
+    canvas.style.height =
+      Math.floor(viewport.height) + 'px';
+
+    task = page.render({
+
+      canvasContext: ctx,
+
+      viewport: viewport,
+
+      transform: dpr === 1
+        ? null
+        : [dpr, 0, 0, dpr, 0, 0]
+
+    });
+
+    await task.promise;
+
+    if (id !== renderId) return;
+
+    message.hidden = true;
+    canvas.hidden = false;
+
+    updateControls();
+
+  } catch(error) {
+
+    if (error.name !== 'RenderingCancelledException') {
+      showError(error.message || 'Rendering error.');
+    }
+
+  }
+
+}
+
+
+/* ======================================
+   NAVIGATION
+====================================== */
+
+function goToPage(number) {
+
+  if (!pdf) return;
+
+  current = Math.max(
+    1,
+    Math.min(
+      pdf.numPages,
+      Math.floor(Number(number) || 1)
+    )
+  );
+
+  stage.scrollTop = 0;
+
+  renderSlide();
+
+}
+
+prev.addEventListener('click', function() {
+  goToPage(current - 1);
+});
+
+next.addEventListener('click', function() {
+  goToPage(current + 1);
+});
+
+pageInput.addEventListener('change', function() {
+  goToPage(pageInput.value);
+});
+
+
+/* ======================================
+   ZOOM
+====================================== */
+
+plus.addEventListener('click', function() {
+
+  zoomFactor = Math.min(
+    3,
+    +(zoomFactor + .2).toFixed(2)
+  );
+
+  renderSlide();
+
+});
+
+minus.addEventListener('click', function() {
+
+  zoomFactor = Math.max(
+    .5,
+    +(zoomFactor - .2).toFixed(2)
+  );
+
+  renderSlide();
+
+});
+
+fit.addEventListener('click', function() {
+
+  zoomFactor = 1;
+
+  stage.scrollTop = 0;
+
+  renderSlide();
+
+});
+
+
+/* ======================================
+   FULLSCREEN
+====================================== */
+
+document.getElementById('full')
+.addEventListener('click', async function() {
+
+  try {
+
+    if (!document.fullscreenElement) {
+
+      await document.documentElement.requestFullscreen();
+
+    } else {
+
+      await document.exitFullscreen();
+
+    }
+
+  } catch(error) {}
+
+});
+
+
+/* ======================================
+   KEYBOARD NAVIGATION
+====================================== */
+
+document.addEventListener('keydown', function(event) {
+
+  if (
+    ['INPUT', 'TEXTAREA'].includes(
+      document.activeElement.tagName
+    )
+  ) return;
+
+  if (
+    event.key === 'ArrowRight' ||
+    event.key === 'PageDown'
+  ) {
+
+    event.preventDefault();
+
+    goToPage(current + 1);
+
+  }
+
+  if (
+    event.key === 'ArrowLeft' ||
+    event.key === 'PageUp'
+  ) {
+
+    event.preventDefault();
+
+    goToPage(current - 1);
+
+  }
+
+  if (event.key === 'Home') {
+    goToPage(1);
+  }
+
+  if (event.key === 'End' && pdf) {
+    goToPage(pdf.numPages);
+  }
+
+});
+
+
+/* ======================================
+   RESPONSIVE RENDER
+====================================== */
+
+let resizeTimer;
+
+window.addEventListener('resize', function() {
+
+  clearTimeout(resizeTimer);
+
+  resizeTimer = setTimeout(function() {
+    renderSlide();
+  }, 150);
+
+});
+
+
+/* ======================================
+   LOAD PDF
+====================================== */
+
+try {
+
+  pdf = await pdfjsLib.getDocument({
+    url: file
+  }).promise;
+
+  goToPage(1);
+
+} catch(error) {
+
+  showError(
+    'The PDF could not be fetched. Check the file path and GitHub Pages deployment. ' +
+    (error.message || '')
+  );
+
+}
+
+</script>
+
 </body>
 </html>
